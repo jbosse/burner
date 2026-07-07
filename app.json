@@ -1,0 +1,9 @@
+{
+  "name": "burner",
+  "description": "Mobile-first superhero MUD",
+  "scripts": {
+    "dokku": {
+      "predeploy": "mix ecto.migrate && mix run priv/repo/seeds.exs"
+    }
+  }
+}
