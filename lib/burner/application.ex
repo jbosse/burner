@@ -12,9 +12,10 @@ defmodule Burner.Application do
       Burner.Repo,
       {DNSCluster, query: Application.get_env(:burner, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Burner.PubSub},
-      # Start a worker by calling: Burner.Worker.start_link(arg)
-      # {Burner.Worker, arg},
-      # Start to serve requests, typically the last entry
+      BurnerWeb.Presence,
+      {Registry, keys: :unique, name: Burner.Engine.Registry},
+      {DynamicSupervisor, strategy: :one_for_one, name: Burner.Engine.EncounterSupervisor},
+      {Burner.Engine.CrimeSpawner, disabled: Application.get_env(:burner, :disable_spawner, false)},
       BurnerWeb.Endpoint
     ]
 
