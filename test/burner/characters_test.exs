@@ -52,6 +52,37 @@ defmodule Burner.CharactersTest do
     end
   end
 
+  describe "recovery" do
+    test "recovers a character by handle and code", %{world: world, character: character} do
+      {:ok, fresh, code} =
+        Characters.create_character(%{
+          handle: "recoverme",
+          codename: "The Recoverable",
+          power_id: character.power_id,
+          room_id: world.west.id
+        })
+
+      assert {:ok, found} = Characters.recover("recoverme", code)
+      assert found.id == fresh.id
+
+      # tolerant of case and spacing
+      assert {:ok, _} = Characters.recover(" recoverme ", String.upcase(code))
+    end
+
+    test "rejects wrong codes and unknown handles", %{world: world, character: character} do
+      {:ok, _fresh, _code} =
+        Characters.create_character(%{
+          handle: "recoverme2",
+          codename: "The Unrecoverable",
+          power_id: character.power_id,
+          room_id: world.west.id
+        })
+
+      assert :error = Characters.recover("recoverme2", "wrong-wrong-wrong")
+      assert :error = Characters.recover("nobody", "static-ember-ghost")
+    end
+  end
+
   describe "hp regeneration" do
     defp wound(character, hp, seconds_ago) do
       character

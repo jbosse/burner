@@ -56,14 +56,44 @@ defmodule Burner.Characters do
     }
   end
 
+  @recovery_words ~w(
+    static ember signal ghost wire vault siren nova pulse cipher
+    shadow relay copper night glass rook onyx drift echo flare
+  )
+
+  @doc """
+  Creates a character and returns `{:ok, character, recovery_code}`.
+  The plaintext code exists only in this return value — store the hash,
+  message the code to the player once, never log it.
+  """
   def create_character(attrs) do
+    code = Enum.map_join(1..3, "-", fn _ -> Enum.random(@recovery_words) end)
+
     %Character{}
     |> Character.changeset(attrs)
+    |> Ecto.Changeset.put_change(:recovery_code_hash, hash_code(code))
     |> Repo.insert()
     |> case do
-      {:ok, character} -> {:ok, Repo.preload(character, @preloads)}
+      {:ok, character} -> {:ok, Repo.preload(character, @preloads), code}
       error -> error
     end
+  end
+
+  @doc "Recover a character by handle + recovery code. Returns {:ok, character} | :error."
+  def recover(handle, code) do
+    character = Repo.get_by(Character, handle: String.trim(handle))
+
+    if character && character.recovery_code_hash &&
+         Plug.Crypto.secure_compare(character.recovery_code_hash, hash_code(code)) do
+      {:ok, Repo.preload(character, @preloads)}
+    else
+      :error
+    end
+  end
+
+  defp hash_code(code) do
+    normalized = code |> String.downcase() |> String.replace(~r/[\s-]+/, "-") |> String.trim("-")
+    Base.encode16(:crypto.hash(:sha256, "burner-recovery:" <> normalized))
   end
 
   def change_character(character \\ %Character{}, attrs \\ %{}) do

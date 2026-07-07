@@ -80,7 +80,7 @@ defmodule Burner.Fixtures do
     power = power || power_fixture()
     n = System.unique_integer([:positive])
 
-    {:ok, character} =
+    {:ok, character, _recovery_code} =
       Characters.create_character(%{
         handle: attrs[:handle] || "hero#{n}",
         codename: attrs[:codename] || "Test Hero #{n}",

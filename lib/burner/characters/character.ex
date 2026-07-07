@@ -10,6 +10,7 @@ defmodule Burner.Characters.Character do
     field :max_hp, :integer, default: 30
     field :hp, :integer, default: 30
     field :hp_updated_at, :utc_datetime
+    field :recovery_code_hash, :string
 
     belongs_to :power, Burner.Powers.Power
     belongs_to :room, Burner.World.Room

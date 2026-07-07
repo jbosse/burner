@@ -20,7 +20,7 @@ defmodule BurnerWeb.OnboardingLiveTest do
     {:ok, lv, _html} = live(conn, ~p"/")
 
     lv
-    |> form("form", character: %{handle: "newhero", codename: "The New Hero"})
+    |> form("form[phx-submit='create']", character: %{handle: "newhero", codename: "The New Hero"})
     |> render_submit()
 
     assert render(lv) =~ "Choose your power first."
@@ -32,7 +32,7 @@ defmodule BurnerWeb.OnboardingLiveTest do
     lv |> element("button[phx-value-slug='#{power.slug}']") |> render_click()
 
     lv
-    |> form("form", character: %{handle: "newhero", codename: "The New Hero"})
+    |> form("form[phx-submit='create']", character: %{handle: "newhero", codename: "The New Hero"})
     |> render_submit()
 
     {path, _flash} = assert_redirect(lv)
@@ -53,10 +53,59 @@ defmodule BurnerWeb.OnboardingLiveTest do
 
     html =
       lv
-      |> form("form", character: %{handle: "bad handle!", codename: "Bad"})
+      |> form("form[phx-submit='create']", character: %{handle: "bad handle!", codename: "Bad"})
       |> render_submit()
 
     assert html =~ "letters, numbers, and underscores only"
+  end
+
+  test "new characters get the agency welcome with a recovery phrase", %{conn: conn, power: power} do
+    {:ok, lv, _html} = live(conn, ~p"/")
+    lv |> element("button[phx-value-slug='#{power.slug}']") |> render_click()
+
+    lv
+    |> form("form[phx-submit='create']", character: %{handle: "welcomed", codename: "The Welcomed"})
+    |> render_submit()
+
+    character = Burner.Repo.get_by!(Burner.Characters.Character, handle: "welcomed")
+    [_scanner, agency] = Burner.Messaging.list_threads(character.id)
+    assert agency.subject == "THE AGENCY"
+
+    [welcome] = Burner.Messaging.list_messages(agency.id)
+    assert welcome.body =~ "welcomed / "
+    assert welcome.sender_name == "HANDLER"
+  end
+
+  test "recovers a character from the onboarding screen", %{conn: conn, world: world, power: power} do
+    {:ok, _c, code} =
+      Burner.Characters.create_character(%{
+        handle: "lostphone",
+        codename: "The Lost",
+        power_id: power.id,
+        room_id: world.safehouse.id
+      })
+
+    {:ok, lv, _html} = live(conn, ~p"/")
+
+    lv
+    |> form("form[phx-submit='recover']", %{handle: "lostphone", code: code})
+    |> render_submit()
+
+    {path, _} = assert_redirect(lv)
+    assert path =~ ~r"^/enter/"
+
+    conn = get(conn, path)
+    assert redirected_to(conn) == ~p"/city"
+  end
+
+  test "bad recovery attempts stay on onboarding with an error", %{conn: conn} do
+    {:ok, lv, _html} = live(conn, ~p"/")
+
+    lv
+    |> form("form[phx-submit='recover']", %{handle: "nobody", code: "wrong-wrong-wrong"})
+    |> render_submit()
+
+    assert render(lv) =~ "No match"
   end
 
   test "redirects to city if already playing", %{conn: conn, world: world} do

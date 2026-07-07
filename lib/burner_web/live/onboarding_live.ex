@@ -41,7 +41,8 @@ defmodule BurnerWeb.OnboardingLive do
           |> Map.put("room_id", World.get_room_by_slug!("safehouse").id)
 
         case Characters.create_character(params) do
-          {:ok, character} ->
+          {:ok, character, recovery_code} ->
+            send_agency_welcome(character, recovery_code)
             token = CharacterAuth.sign_token(character.id)
             {:noreply, redirect(socket, to: ~p"/enter/#{token}")}
 
@@ -49,6 +50,32 @@ defmodule BurnerWeb.OnboardingLive do
             {:noreply, assign(socket, :form, to_form(changeset))}
         end
     end
+  end
+
+  def handle_event("recover", %{"handle" => handle, "code" => code}, socket) do
+    case Characters.recover(handle, code) do
+      {:ok, character} ->
+        token = CharacterAuth.sign_token(character.id)
+        {:noreply, redirect(socket, to: ~p"/enter/#{token}")}
+
+      :error ->
+        {:noreply, put_flash(socket, :error, "No match. Check the handle and recovery phrase.")}
+    end
+  end
+
+  # The agency's first text doubles as credential delivery: the recovery
+  # phrase lives in the player's message history, findable forever.
+  defp send_agency_welcome(character, recovery_code) do
+    thread = Burner.Messaging.create_thread("THE AGENCY", [character.id])
+
+    Burner.Messaging.post_message(
+      thread,
+      nil,
+      "HANDLER",
+      "Welcome to the wire, #{character.codename}. " <>
+        "If you lose this phone, get to any browser and tell us: " <>
+        "#{character.handle} / #{recovery_code}. Memorize it. We don't repeat ourselves."
+    )
   end
 
   @impl true
@@ -102,6 +129,14 @@ defmodule BurnerWeb.OnboardingLive do
 
           <button class="btn btn-primary w-full" type="submit">Burn in</button>
         </.form>
+
+        <div class="divider text-xs opacity-50">already burned in?</div>
+
+        <form phx-submit="recover" class="space-y-2">
+          <input name="handle" class="input input-sm w-full" placeholder="Your handle" autocomplete="username" />
+          <input name="code" class="input input-sm w-full" placeholder="Recovery phrase (word-word-word)" />
+          <button class="btn btn-outline btn-sm w-full" type="submit">Reconnect</button>
+        </form>
       </div>
     </Layouts.app>
     """
