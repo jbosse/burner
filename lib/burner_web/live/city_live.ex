@@ -17,7 +17,7 @@ defmodule BurnerWeb.CityLive do
         assign(socket, room: World.get_room!(character.room_id), occupants: [], crimes: [])
       end
 
-    {:ok, assign(socket, encounter: nil, travel_options: nil, unread: false)}
+    {:ok, assign(socket, encounter: nil, travel_options: nil, unread: false, aftermath: nil)}
   end
 
   # -- Events --------------------------------------------------------------
@@ -29,7 +29,11 @@ defmodule BurnerWeb.CityLive do
     else
       case Characters.move(socket.assigns.character, direction) do
         {:ok, character} ->
-          {:noreply, socket |> leave_room() |> assign(:character, character) |> enter_room(character)}
+          {:noreply,
+           socket
+           |> leave_room()
+           |> assign(character: character, aftermath: nil)
+           |> enter_room(character)}
 
         {:error, :no_exit} ->
           {:noreply, put_flash(socket, :error, "No way through there.")}
@@ -76,7 +80,7 @@ defmodule BurnerWeb.CityLive do
     {:noreply,
      socket
      |> leave_room()
-     |> assign(character: character, travel_options: nil)
+     |> assign(character: character, travel_options: nil, aftermath: nil)
      |> enter_room(character)}
   end
 
@@ -86,7 +90,7 @@ defmodule BurnerWeb.CityLive do
     case Encounter.join(crime_id, socket.assigns.character) do
       {:ok, summary} ->
         Phoenix.PubSub.subscribe(Burner.PubSub, Encounter.topic(crime_id))
-        {:noreply, assign(socket, :encounter, summary)}
+        {:noreply, assign(socket, encounter: summary, aftermath: nil)}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Too late — scene's gone cold.")}
@@ -102,6 +106,10 @@ defmodule BurnerWeb.CityLive do
       {:error, :already_acted} -> {:noreply, put_flash(socket, :error, "Wait for the next opening.")}
       {:error, _} -> {:noreply, assign(socket, :encounter, nil)}
     end
+  end
+
+  def handle_event("dismiss_aftermath", _params, socket) do
+    {:noreply, assign(socket, :aftermath, nil)}
   end
 
   def handle_event("flee", _params, socket) do
@@ -149,26 +157,33 @@ defmodule BurnerWeb.CityLive do
   end
 
   def handle_info({:crime_victory, crime, character, leveled?}, socket) do
-    flash =
-      if leveled?,
-        do: "#{crime.name} resolved. +#{crime.xp_reward} XP — LEVEL UP!",
-        else: "#{crime.name} resolved. +#{crime.xp_reward} XP."
+    aftermath = %{
+      kind: :victory,
+      title: "#{crime.villain_name} is down.",
+      detail:
+        if(leveled?,
+          do: "#{crime.name} resolved. +#{crime.xp_reward} XP — LEVEL UP! You're level #{character.level}.",
+          else: "#{crime.name} resolved. +#{crime.xp_reward} XP."
+        )
+    }
 
-    {:noreply,
-     socket
-     |> assign(character: character, encounter: nil)
-     |> put_flash(:info, flash)}
+    {:noreply, assign(socket, character: character, encounter: nil, aftermath: aftermath)}
   end
 
   def handle_info({:knocked_out, crime}, socket) do
     character = Characters.get_character!(socket.assigns.character.id)
 
+    aftermath = %{
+      kind: :defeat,
+      title: "You went down.",
+      detail: "The #{crime.name} got the better of you. You wake up at the Safehouse, patched up."
+    }
+
     {:noreply,
      socket
      |> leave_room()
-     |> assign(character: character, encounter: nil)
-     |> enter_room(character)
-     |> put_flash(:error, "You went down at the #{crime.name}. You wake up at the Safehouse.")}
+     |> assign(character: character, encounter: nil, aftermath: aftermath)
+     |> enter_room(character)}
   end
 
   def handle_info({:message_notification, thread, message}, socket) do
@@ -255,6 +270,28 @@ defmodule BurnerWeb.CityLive do
       <div class="space-y-1">
         <h1 class="text-xl font-bold">{@room.name}</h1>
         <p class="opacity-70 text-sm">{@room.description}</p>
+      </div>
+
+      <%!-- Combat aftermath, in the main flow where the fight was --%>
+      <div
+        :if={@aftermath}
+        class={[
+          "card card-border p-3 space-y-1",
+          @aftermath.kind == :victory && "border-success bg-success/10",
+          @aftermath.kind == :defeat && "border-error bg-error/10"
+        ]}
+      >
+        <div class="flex justify-between items-center">
+          <span class={[
+            "font-bold",
+            @aftermath.kind == :victory && "text-success",
+            @aftermath.kind == :defeat && "text-error"
+          ]}>
+            {if @aftermath.kind == :victory, do: "✅", else: "💥"} {@aftermath.title}
+          </span>
+          <button class="btn btn-ghost btn-xs" phx-click="dismiss_aftermath">✕</button>
+        </div>
+        <div class="text-sm opacity-80">{@aftermath.detail}</div>
       </div>
 
       <div :if={@occupants != []} class="text-sm">

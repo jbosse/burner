@@ -92,9 +92,14 @@ defmodule BurnerWeb.CityLiveTest do
     # smash does exactly 10 at level 1
     lv |> element("button[phx-value-slug='smash']") |> render_click()
 
-    # the victory notification arrives over PubSub after the click renders
-    assert render(lv) =~ "+15 XP"
+    # the victory aftermath card arrives over PubSub after the click renders
+    html = render(lv)
+    assert html =~ "Test Thug is down."
+    assert html =~ "+15 XP"
     assert Crimes.get_crime(crime.id).status == "resolved"
+
+    # the card is dismissible
+    refute lv |> element("button[phx-click='dismiss_aftermath']") |> render_click() =~ "+15 XP"
     assert Burner.Characters.get_character!(character.id).xp == 15
   end
 
