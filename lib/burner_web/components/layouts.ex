@@ -31,42 +31,59 @@ defmodule BurnerWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://hexdocs.pm/phoenix/scopes.html)"
 
+  attr :character, :map, default: nil
+  attr :active_tab, :atom, default: nil
+  attr :unread, :boolean, default: false
+
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex flex-column px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://hexdocs.pm/phoenix/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </header>
+    <div class="mx-auto max-w-md min-h-screen flex flex-col bg-base-100">
+      <header :if={@character} class="px-4 py-3 flex items-center justify-between border-b border-base-300">
+        <div>
+          <div class="font-bold tracking-widest text-primary">BURNER</div>
+          <div class="text-xs opacity-60">{@character.codename} · {@character.power.name}</div>
+        </div>
+        <div class="text-right text-xs">
+          <div>LVL {@character.level} · {@character.xp} XP</div>
+          <div class="flex items-center gap-1 justify-end">
+            <progress class="progress progress-error w-16" value={@character.hp} max={@character.max_hp} />
+            <span class="opacity-60">{@character.hp}/{@character.max_hp}</span>
+          </div>
+        </div>
+      </header>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
+      <main class="flex-1 px-4 py-4 pb-24 space-y-4">
         {render_slot(@inner_block)}
-      </div>
-    </main>
+      </main>
+
+      <nav
+        :if={@character}
+        class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md border-t border-base-300 bg-base-200 flex"
+      >
+        <.link
+          navigate={~p"/city"}
+          class={["flex-1 py-3 text-center text-sm", @active_tab == :city && "text-primary font-bold"]}
+        >
+          <.icon name="hero-map" class="size-5" />
+          <div>City</div>
+        </.link>
+        <.link
+          navigate={~p"/phone"}
+          class={[
+            "flex-1 py-3 text-center text-sm relative",
+            @active_tab == :phone && "text-primary font-bold"
+          ]}
+        >
+          <span class="relative inline-block">
+            <.icon name="hero-chat-bubble-left-right" class="size-5" />
+            <span :if={@unread} class="absolute -top-1 -right-2 badge badge-error badge-xs" />
+          </span>
+          <div>Phone</div>
+        </.link>
+      </nav>
+    </div>
 
     <.flash_group flash={@flash} />
     """

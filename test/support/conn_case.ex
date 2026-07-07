@@ -28,6 +28,7 @@ defmodule BurnerWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import BurnerWeb.ConnCase
+      import BurnerWeb.GameCaseHelpers
     end
   end
 

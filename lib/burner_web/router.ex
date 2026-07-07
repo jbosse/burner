@@ -17,7 +17,20 @@ defmodule BurnerWeb.Router do
   scope "/", BurnerWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    get "/enter/:token", SessionController, :enter
+    get "/logout", SessionController, :logout
+
+    live_session :onboarding,
+      on_mount: [{BurnerWeb.CharacterAuth, :redirect_if_character}] do
+      live "/", OnboardingLive
+    end
+
+    live_session :game,
+      on_mount: [{BurnerWeb.CharacterAuth, :require_character}] do
+      live "/city", CityLive
+      live "/phone", MessagesLive
+      live "/phone/:id", ThreadLive
+    end
   end
 
   # Other scopes may use custom stacks.

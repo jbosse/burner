@@ -1,0 +1,107 @@
+defmodule BurnerWeb.OnboardingLive do
+  use BurnerWeb, :live_view
+
+  alias Burner.{Characters, Powers, World}
+  alias BurnerWeb.CharacterAuth
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok,
+     socket
+     |> assign(
+       powers: Powers.list_powers(),
+       selected_power: nil,
+       form: to_form(Characters.change_character())
+     )}
+  end
+
+  @impl true
+  def handle_event("select_power", %{"slug" => slug}, socket) do
+    {:noreply, assign(socket, :selected_power, Powers.get_power_by_slug!(slug))}
+  end
+
+  def handle_event("validate", %{"character" => params}, socket) do
+    form =
+      Characters.change_character(%Burner.Characters.Character{}, params)
+      |> Map.put(:action, :validate)
+      |> to_form()
+
+    {:noreply, assign(socket, :form, form)}
+  end
+
+  def handle_event("create", %{"character" => params}, socket) do
+    case socket.assigns.selected_power do
+      nil ->
+        {:noreply, put_flash(socket, :error, "Choose your power first.")}
+
+      power ->
+        params =
+          params
+          |> Map.put("power_id", power.id)
+          |> Map.put("room_id", World.get_room_by_slug!("safehouse").id)
+
+        case Characters.create_character(params) do
+          {:ok, character} ->
+            token = CharacterAuth.sign_token(character.id)
+            {:noreply, redirect(socket, to: ~p"/enter/#{token}")}
+
+          {:error, changeset} ->
+            {:noreply, assign(socket, :form, to_form(changeset))}
+        end
+    end
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash}>
+      <div class="mx-auto max-w-md space-y-6 py-8">
+        <div class="text-center space-y-2">
+          <h1 class="text-3xl font-bold tracking-widest text-primary">BURNER</h1>
+          <p class="opacity-70">
+            You found a phone taped under a bench in Bryant Park.
+            It has one app. It already knows your name is wrong.
+          </p>
+          <p class="font-mono text-sm text-success">
+            &gt; We know what you can do. Pick a name we can put on the wire.
+          </p>
+        </div>
+
+        <.form for={@form} phx-change="validate" phx-submit="create" class="space-y-4">
+          <.input field={@form[:handle]} label="Handle (login)" placeholder="lowercase_underscores" />
+          <.input field={@form[:codename]} label="Codename (what the city calls you)" placeholder="The Midtown Ghost" />
+
+          <div class="space-y-2">
+            <div class="text-sm font-semibold">Your power</div>
+            <div class="grid grid-cols-1 gap-2">
+              <button
+                :for={power <- @powers}
+                type="button"
+                phx-click="select_power"
+                phx-value-slug={power.slug}
+                class={[
+                  "card card-border text-left p-3 cursor-pointer",
+                  @selected_power && @selected_power.id == power.id && "border-primary bg-base-200"
+                ]}
+              >
+                <div class="font-bold">{power.name}</div>
+                <div class="text-sm opacity-70 italic">{power.tagline}</div>
+                <div :if={@selected_power && @selected_power.id == power.id} class="mt-2 text-xs space-y-1">
+                  <div>{power.description}</div>
+                  <div class="flex flex-wrap gap-1">
+                    <span :for={ability <- power.abilities} class="badge badge-outline badge-sm">
+                      {ability.name}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary w-full" type="submit">Burn in</button>
+        </.form>
+      </div>
+    </Layouts.app>
+    """
+  end
+end
