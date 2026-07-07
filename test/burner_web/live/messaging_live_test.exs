@@ -20,6 +20,36 @@ defmodule BurnerWeb.MessagingLiveTest do
     assert html =~ "POLICE SCANNER"
   end
 
+  test "offers push notifications until the device subscribes", %{conn: conn, alice: alice} do
+    {:ok, lv, html} = live(conn, ~p"/phone")
+    assert html =~ "Enable notifications"
+
+    subscription = %{
+      "endpoint" => "https://push.example.com/sub/lv-test",
+      "keys" => %{
+        "p256dh" =>
+          "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
+        "auth" => "tBHItJI5svbpez7KI4CCXg"
+      }
+    }
+
+    render_hook(lv, "push_subscribed", subscription)
+
+    refute render(lv) =~ "Enable notifications"
+    assert Burner.Push.subscribed?(alice.id)
+
+    # once subscribed, a fresh mount doesn't offer again
+    {:ok, _lv, html} = live(conn, ~p"/phone")
+    refute html =~ "Enable notifications"
+  end
+
+  test "new thread form suggests other heroes", %{conn: conn} do
+    {:ok, lv, _html} = live(conn, ~p"/phone")
+
+    html = lv |> element("button", "+ New") |> render_click()
+    assert html =~ "Bobsmash (bob)"
+  end
+
   test "creates a thread with another hero by handle", %{conn: conn} do
     {:ok, lv, _html} = live(conn, ~p"/phone")
 

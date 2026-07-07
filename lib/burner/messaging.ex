@@ -87,6 +87,15 @@ defmodule Burner.Messaging do
 
     for character_id <- recipients, character_id != sender_id do
       Characters.notify(character_id, {:message_notification, thread, message})
+
+      # Scanner chatter is ambient; only direct threads buzz the real phone.
+      if thread.kind != "scanner" do
+        Burner.Push.notify(character_id, %{
+          title: "#{sender_name} · #{thread.subject}",
+          body: String.slice(body, 0, 120),
+          url: "/phone/#{thread.id}"
+        })
+      end
     end
 
     message

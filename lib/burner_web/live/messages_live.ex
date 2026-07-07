@@ -12,10 +12,37 @@ defmodule BurnerWeb.MessagesLive do
       Phoenix.PubSub.subscribe(Burner.PubSub, Characters.character_topic(character.id))
     end
 
-    {:ok, socket |> assign(new_thread: false) |> assign_threads()}
+    {:ok,
+     socket
+     |> assign(
+       new_thread: false,
+       push_enabled: Burner.Push.subscribed?(character.id),
+       push_unsupported: false,
+       vapid_key: Burner.Push.vapid_public_key()
+     )
+     |> assign_threads()}
   end
 
   @impl true
+  def handle_event("push_subscribed", subscription_params, socket) do
+    case Burner.Push.subscribe(socket.assigns.character.id, subscription_params) do
+      {:ok, _} -> {:noreply, assign(socket, :push_enabled, true)}
+      {:error, _} -> {:noreply, put_flash(socket, :error, "Couldn't save that device.")}
+    end
+  end
+
+  def handle_event("push_status", %{"status" => "unsupported"}, socket) do
+    {:noreply, assign(socket, :push_unsupported, true)}
+  end
+
+  def handle_event("push_status", %{"status" => "denied"}, socket) do
+    {:noreply, put_flash(socket, :error, "Notifications are blocked in your browser settings.")}
+  end
+
+  def handle_event("push_status", _params, socket) do
+    {:noreply, put_flash(socket, :error, "Couldn't enable notifications on this device.")}
+  end
+
   def handle_event("new_thread", _params, socket) do
     {:noreply, assign(socket, :new_thread, true)}
   end
@@ -63,6 +90,15 @@ defmodule BurnerWeb.MessagesLive do
     assign(socket, :threads, Messaging.list_threads(socket.assigns.character.id))
   end
 
+  defp other_heroes(me) do
+    Burner.Repo.all(
+      from c in Burner.Characters.Character,
+        where: c.id != ^me.id,
+        order_by: c.codename,
+        select: {c.handle, c.codename}
+    )
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -72,9 +108,43 @@ defmodule BurnerWeb.MessagesLive do
         <button class="btn btn-primary btn-sm" phx-click="new_thread">+ New</button>
       </div>
 
+      <div :if={!@push_enabled && !@push_unsupported} class="card card-border border-info/50 bg-info/5 p-3 space-y-2">
+        <div class="text-sm">
+          <span class="font-semibold">This phone can buzz for real.</span>
+          Get notified when your crew texts you, even with the app closed.
+        </div>
+        <button
+          id="push-subscribe"
+          phx-hook="PushSubscribe"
+          data-vapid-key={@vapid_key}
+          class="btn btn-info btn-sm w-fit"
+        >
+          🔔 Enable notifications
+        </button>
+        <div class="text-xs opacity-50">
+          On iPhone: share → Add to Home Screen first, then open BURNER from there.
+        </div>
+      </div>
+
       <form :if={@new_thread} phx-submit="create_thread" class="card card-border p-3 space-y-2">
         <input name="subject" class="input input-sm w-full" placeholder="Subject (e.g. Bank job Friday?)" />
-        <input name="handles" class="input input-sm w-full" placeholder="Handles, comma separated" />
+        <input
+          name="handles"
+          list="hero-handles"
+          class="input input-sm w-full"
+          placeholder="Handles, comma separated"
+        />
+        <datalist id="hero-handles">
+          <option :for={{handle, codename} <- other_heroes(@character)} value={handle}>
+            {codename}
+          </option>
+        </datalist>
+        <div class="text-xs opacity-60 flex flex-wrap gap-1">
+          <span>Out there:</span>
+          <span :for={{handle, codename} <- other_heroes(@character)} class="badge badge-ghost badge-sm">
+            {codename} ({handle})
+          </span>
+        </div>
         <div class="flex gap-2">
           <button class="btn btn-primary btn-sm" type="submit">Start thread</button>
           <button class="btn btn-ghost btn-sm" type="button" phx-click="cancel_thread">Cancel</button>

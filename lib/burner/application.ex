@@ -13,6 +13,7 @@ defmodule Burner.Application do
       {DNSCluster, query: Application.get_env(:burner, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Burner.PubSub},
       BurnerWeb.Presence,
+      {Task.Supervisor, name: Burner.TaskSupervisor},
       {Registry, keys: :unique, name: Burner.Engine.Registry},
       {DynamicSupervisor, strategy: :one_for_one, name: Burner.Engine.EncounterSupervisor},
       {Burner.Engine.CrimeSpawner, disabled: Application.get_env(:burner, :disable_spawner, false)},

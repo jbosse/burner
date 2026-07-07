@@ -63,3 +63,9 @@ config :phoenix, :json_library, Jason
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
+
+# Web push (VAPID). Dev/test private key lives in dev.exs/test.exs;
+# production reads WEB_PUSH_EX_VAPID_PRIVATE_KEY in runtime.exs.
+config :web_push_ex, :vapid,
+  public_key: "BHzlQ5Uu6No83YNJra2WfBIybo0Qkm3E_9LRrYG5wvGEuVv033wOz0lSVy20Oxq8738bWa_2wwlBRJ-socpRrkg",
+  subject: "mailto:jimmy@funkyboss.com"

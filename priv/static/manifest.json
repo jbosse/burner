@@ -1,0 +1,16 @@
+{
+  "name": "BURNER",
+  "short_name": "BURNER",
+  "description": "The phone found you. Answer it.",
+  "start_url": "/city",
+  "display": "standalone",
+  "background_color": "#1d232a",
+  "theme_color": "#1d232a",
+  "icons": [
+    {
+      "src": "/images/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
