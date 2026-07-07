@@ -5,8 +5,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "BURNER", {
       body: data.body || "",
-      icon: "/images/logo.svg",
-      badge: "/images/logo.svg",
+      icon: "/images/icon-192.png",
+      badge: "/images/icon-192.png",
       data: { url: data.url || "/" },
     })
   );
