@@ -57,6 +57,16 @@ if config_env() == :prod do
 
   config :burner, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
+  # Web push signing key. Public key/subject come from config.exs; the pair
+  # must match. Generate a fresh production pair with: mix web_push_ex.vapid
+  config :web_push_ex, :vapid,
+    private_key:
+      System.get_env("WEB_PUSH_EX_VAPID_PRIVATE_KEY") ||
+        raise("""
+        environment variable WEB_PUSH_EX_VAPID_PRIVATE_KEY is missing.
+        Generate a key pair with: mix web_push_ex.vapid
+        """)
+
   config :burner, BurnerWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
