@@ -86,11 +86,13 @@ defmodule BurnerWeb.CityLive do
 
   def handle_event("join_fight", %{"crime-id" => crime_id}, socket) do
     crime_id = String.to_integer(crime_id)
+    # Fresh read so accrued regen counts toward fight HP
+    character = Characters.get_character!(socket.assigns.character.id)
 
-    case Encounter.join(crime_id, socket.assigns.character) do
+    case Encounter.join(crime_id, character) do
       {:ok, summary} ->
         Phoenix.PubSub.subscribe(Burner.PubSub, Encounter.topic(crime_id))
-        {:noreply, assign(socket, encounter: summary, aftermath: nil)}
+        {:noreply, assign(socket, character: character, encounter: summary, aftermath: nil)}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Too late — scene's gone cold.")}

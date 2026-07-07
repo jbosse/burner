@@ -9,6 +9,7 @@ defmodule Burner.Characters.Character do
     field :xp, :integer, default: 0
     field :max_hp, :integer, default: 30
     field :hp, :integer, default: 30
+    field :hp_updated_at, :utc_datetime
 
     belongs_to :power, Burner.Powers.Power
     belongs_to :room, Burner.World.Room

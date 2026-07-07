@@ -52,6 +52,55 @@ defmodule Burner.CharactersTest do
     end
   end
 
+  describe "hp regeneration" do
+    defp wound(character, hp, seconds_ago) do
+      character
+      |> Ecto.Changeset.change(
+        hp: hp,
+        hp_updated_at: DateTime.add(DateTime.utc_now(:second), -seconds_ago)
+      )
+      |> Burner.Repo.update!()
+    end
+
+    test "regenerates 1 HP per minute on the street", %{character: character} do
+      wound(character, 10, 5 * 60)
+      assert Characters.get_character!(character.id).hp == 15
+    end
+
+    test "caps at max hp", %{character: character} do
+      wound(character, 10, 60 * 60 * 24)
+      assert Characters.get_character!(character.id).hp == character.max_hp
+    end
+
+    test "regenerates 1 HP per 5 seconds at the safehouse", %{world: world, character: character} do
+      {:ok, character} = Characters.relocate(character, world.safehouse.id)
+      wound(character, 10, 50)
+      assert Characters.get_character!(character.id).hp == 20
+    end
+
+    test "regen is idempotent — reading twice doesn't double-heal", %{character: character} do
+      wound(character, 10, 5 * 60)
+      assert Characters.get_character!(character.id).hp == 15
+      assert Characters.get_character!(character.id).hp == 15
+    end
+
+    test "moving rooms settles accrued regen into the row", %{world: world, character: character} do
+      wound(character, 10, 5 * 60)
+      character = Characters.get_character!(character.id)
+
+      {:ok, moved} = Characters.move(character, "east")
+      assert moved.hp == 15
+
+      # stored value is now authoritative at 15
+      assert Burner.Repo.get!(Burner.Characters.Character, character.id).hp == 15
+    end
+
+    test "set_hp resets the regen clock", %{character: character} do
+      character = Characters.set_hp(character, 5)
+      assert Characters.get_character!(character.id).hp == 5
+    end
+  end
+
   describe "gain_xp/2" do
     test "levels up at 100 xp and raises max hp", %{character: character} do
       {character, leveled?} = Characters.gain_xp(character, 99)
