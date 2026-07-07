@@ -1,5 +1,121 @@
 This is a web application written using the Phoenix web framework.
 
+# BURNER — handoff notes for future AI collaborators
+
+BURNER is a mobile-first MUD: superheroes in Midtown Manhattan, played through
+a phone-shaped Phoenix LiveView UI. Read `docs/design.md` first — it has the
+full vision and roadmap. This section is the working knowledge that isn't in
+the design doc. (Generic Phoenix/Elixir guidelines follow further down.)
+
+## The product thesis (protect this)
+
+The game *is* the phone in your pocket. Push notifications are diegetic — your
+character's burner phone buzzing, sent by a nameless secret agency. The core
+loop to optimize: **buzz → tap → you're in the game with your friends**. When
+in doubt, favor short-session mobile play and friends-co-op over traditional
+MUD depth. Jimmy's long-term vision is a DM platform ("build a MUD set where
+your friends live"), so keep content data-driven — powers, rooms, NPCs as
+rows, never hard-coded.
+
+## Architecture in one paragraph
+
+Server-authoritative LiveView; the only client code is two JS hooks
+(`assets/js/push.js`, `assets/js/voice.js`). PubSub topics: `room:<id>`
+(movement, crimes), `character:<id>` (personal notifications — messages,
+victories, knockouts), `thread:<id>` (chat), `encounter:<id>` (combat).
+`Burner.Engine.Encounter` is one GenServer per live fight (Registry +
+DynamicSupervisor, 4s villain rounds); `Burner.Engine.CrimeSpawner` drops
+crimes every ~45s (capped at 6) and announces them on the scanner thread.
+**Invariant: NPCs/villains act through the same action vocabulary as
+players** — this is what makes future AI-driven NPCs a drop-in.
+
+## Domain rules that aren't obvious from the code
+
+- Powers = themed bundles of abilities; abilities have a category
+  (traversal/combat/utility), a verb, and an `effects` map the engine
+  interprets (`damage`, `stun` probability, `heal`, `travel` scope). New
+  powers are seed data, not code. A hybrid archetype (web-slinger) must stay
+  expressible by composing ability pieces — that's the data model's test.
+- HP regen is **lazy**: computed from `hp_updated_at` on read
+  (`Characters.apply_regen/1`), 1 HP/min ambient, 1 per 5s in
+  `safehouse`-kind rooms. No timers. `apply_regen` advances the struct's
+  in-memory clock so re-applying never double-counts. Persist via `set_hp/2`
+  (which resets the clock).
+- The scanner thread (`kind: "scanner"`) is public, receive-only for
+  players, and in-app only — it deliberately does NOT web-push (ambient, not
+  personal). Direct/group threads do push.
+- Losing a fight teleports you to the room with slug `"safehouse"` at full
+  HP. That slug must exist; `Burner.Fixtures.world_fixture` creates it.
+- Auth is session-only: possession of the session is identity. A short-lived
+  Phoenix.Token via `/enter/:token` bridges LiveView character creation into
+  the session (LiveViews can't write sessions).
+- Voice chat: WebRTC mesh per room; the LiveView socket is the signaling
+  channel; Presence metas carry `voice: true`; the lower character id
+  initiates offers. STUN-only today — two phones both on cellular may fail
+  (carrier NAT); the planned fix is coturn on the Dokku host.
+
+## Hard-won gotchas (each of these cost a bug)
+
+- `Ecto.Changeset.change/2` diffs against the *struct*, not the DB row.
+  After `apply_regen` the struct is ahead of the row, so persisting needs
+  `force_change` (see `Characters.relocate/3`) or the write silently no-ops.
+- Tests touching Encounter/Presence/Push processes need
+  `Ecto.Adapters.SQL.Sandbox.mode(Burner.Repo, {:shared, self()})` and
+  `async: false` (those processes outlive the test's DB ownership). Pure
+  context tests stay async.
+- Combat victory/knockout notifications arrive over PubSub *after* the
+  triggering `render_click` returns — assert on a follow-up `render(lv)`.
+- `assert_push_event` matches the *first* queued push; drain in a loop if
+  you need a later one (see `voice_test.exs`).
+- Room exits have a unique index on `(from_room_id, direction)` — POIs use
+  in/out, subways use down/up, or seeds collide at shared intersections.
+- CrimeSpawner is disabled in test via `config :burner, :disable_spawner`.
+- Push delivery is swappable: `Application.put_env(:burner, :push_sender,
+  fun)` in tests captures `WebPushEx.Request`s instead of hitting services.
+- Game feedback belongs in the main column where the player is looking
+  (see the "aftermath card"), not in corner flash toasts. Jimmy cares about
+  this. Flash is fine for errors and "your phone buzzed" pings.
+
+## Environment & workflow
+
+- Postgres runs via `docker compose up -d` (Jimmy's convention in every
+  project — copy the compose pattern, never assume system Postgres).
+- `mix setup`, `mix test` (69 tests, green as of 2026-07-07),
+  `mix phx.server`. Dev binds 0.0.0.0 for LAN phone testing.
+- Commit as you go with tests written alongside each layer (Jimmy asked for
+  this explicitly). Imperative commit subjects, Co-Authored-By trailer.
+- Collaborate conversationally — Jimmy has strong instincts and good taste
+  (the in-fiction messaging, agency lore, and aftermath cards were his calls
+  or driven by his feedback). Propose options with a recommendation.
+
+## Deployment (Dokku, herokuish buildpack)
+
+- `git push dokku main` — the deploy branch is **main** (a push to `master`
+  is accepted but does not deploy). Remote:
+  `dokku@server.polecat-shark.ts.net:burner`. Live at https://burner.jobo.dev.
+- `app.json` predeploy runs `ecto.migrate` + seeds (guarded, safe to re-run).
+- DATABASE_URL must come from `dokku postgres:link burnerdb burner` — the
+  *link* creates the Docker network alias; setting DATABASE_URL by hand
+  causes nxdomain errors at runtime.
+- `WEB_PUSH_EX_VAPID_PRIVATE_KEY` must pair with the public key in
+  `config.exs`; a mismatched pair = 401/403 from push services.
+- HTTPS is required for push + PWA + voice. iPhones need Add-to-Home-Screen
+  before push works; the UI explains this to players.
+- The dokku user auths by SSH key only (`dokku ssh-keys:add <label>` run as
+  server admin). This Mac's key is registered as `jimmy-mac`.
+
+## Roadmap next steps (agreed with Jimmy, in rough order)
+
+1. First real mission: multi-beat co-op objective assigned by the agency
+   over a message thread (the coordination-as-gameplay bet).
+2. OSM → room-graph generation pipeline replacing hand-written seeds.
+3. coturn for voice on cellular; speaking indicators / spatial audio later.
+4. LLM dialogue for named NPCs (personas + memory) — see design doc tiers.
+5. Live-ticking health bar while resting (small periodic refresh in CityLive).
+6. Eventually: multi-tenancy + DM builder = the platform.
+
+---
+
 ## Project guidelines
 
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
