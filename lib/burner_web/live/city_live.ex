@@ -17,7 +17,14 @@ defmodule BurnerWeb.CityLive do
         assign(socket, room: World.get_room!(character.room_id), occupants: [], crimes: [])
       end
 
-    {:ok, assign(socket, encounter: nil, travel_options: nil, unread: false, aftermath: nil)}
+    {:ok,
+     assign(socket,
+       encounter: nil,
+       travel_options: nil,
+       unread: false,
+       aftermath: nil,
+       voice_on: false
+     )}
   end
 
   # -- Events --------------------------------------------------------------
@@ -114,6 +121,34 @@ defmodule BurnerWeb.CityLive do
     {:noreply, assign(socket, :aftermath, nil)}
   end
 
+  # -- Voice (WebRTC signaling; media is peer-to-peer) ----------------------
+
+  def handle_event("voice_join", _params, socket) do
+    socket = assign(socket, :voice_on, true)
+    update_voice_presence(socket)
+    {:noreply, push_voice_peers(socket)}
+  end
+
+  def handle_event("voice_leave", _params, socket) do
+    socket = assign(socket, :voice_on, false)
+    update_voice_presence(socket)
+    {:noreply, push_event(socket, "voice:off", %{})}
+  end
+
+  def handle_event("voice_signal", %{"to" => to_id, "data" => data}, socket) do
+    to_id = if is_binary(to_id), do: String.to_integer(to_id), else: to_id
+
+    # Only relay to heroes actually in this room with voice on.
+    if to_id in Enum.map(voice_peers(socket), & &1.id) do
+      Characters.notify(
+        to_id,
+        {:voice_signal, socket.assigns.character.id, data}
+      )
+    end
+
+    {:noreply, socket}
+  end
+
   def handle_event("flee", _params, socket) do
     crime_id = socket.assigns.encounter.crime.id
     Encounter.leave(crime_id, socket.assigns.character.id)
@@ -127,7 +162,11 @@ defmodule BurnerWeb.CityLive do
 
   @impl true
   def handle_info(%Phoenix.Socket.Broadcast{event: "presence_diff"}, socket) do
-    {:noreply, assign_occupants(socket)}
+    {:noreply, socket |> assign_occupants() |> push_voice_peers()}
+  end
+
+  def handle_info({:voice_signal, from_id, data}, socket) do
+    {:noreply, push_event(socket, "voice:signal", %{from: from_id, data: data})}
   end
 
   def handle_info({:character_entered, character}, socket) do
@@ -207,14 +246,17 @@ defmodule BurnerWeb.CityLive do
 
     {:ok, _} =
       Presence.track(self(), topic, character.id, %{
+        id: character.id,
         codename: character.codename,
-        power: character.power.name
+        power: character.power.name,
+        voice: Map.get(socket.assigns, :voice_on, false)
       })
 
     socket
     |> assign(:room, World.get_room!(character.room_id))
     |> assign_occupants()
     |> assign_crimes()
+    |> push_voice_peers()
   end
 
   defp leave_room(socket) do
@@ -245,6 +287,35 @@ defmodule BurnerWeb.CityLive do
       socket
     else
       socket |> assign_occupants() |> put_flash(:info, note)
+    end
+  end
+
+  defp update_voice_presence(socket) do
+    character = socket.assigns.character
+    topic = Characters.room_topic(character.room_id)
+
+    {:ok, _} =
+      Presence.update(self(), topic, character.id, %{
+        id: character.id,
+        codename: character.codename,
+        power: character.power.name,
+        voice: socket.assigns.voice_on
+      })
+  end
+
+  defp voice_peers(socket) do
+    socket.assigns.occupants |> Enum.filter(& &1[:voice])
+  end
+
+  # Tells the client hook who to hold peer connections with. The hook
+  # diffs against its current set: new peers get connections (initiated by
+  # the lower character id), vanished peers get torn down.
+  defp push_voice_peers(socket) do
+    if socket.assigns[:voice_on] do
+      peers = voice_peers(socket) |> Enum.map(&%{id: &1.id, codename: &1.codename})
+      push_event(socket, "voice:peers", %{peers: peers})
+    else
+      socket
     end
   end
 
@@ -299,8 +370,23 @@ defmodule BurnerWeb.CityLive do
       <div :if={@occupants != []} class="text-sm">
         <span class="opacity-60">Also here:</span>
         <span :for={occupant <- @occupants} class="badge badge-ghost badge-sm mr-1">
-          {occupant.codename}
+          <span :if={occupant[:voice]}>🎙</span> {occupant.codename}
         </span>
+      </div>
+
+      <%!-- Proximity voice: hear everyone in this room --%>
+      <div id="voice-chat" phx-hook="VoiceChat" data-my-id={@character.id} class="flex items-center gap-2 flex-wrap">
+        <button :if={!@voice_on} class="btn btn-outline btn-xs" phx-click="voice_join">
+          🎙 Join voice
+        </button>
+        <button :if={@voice_on} class="btn btn-error btn-xs" phx-click="voice_leave">
+          Leave voice
+        </button>
+        <div id="voice-client" phx-update="ignore" class="flex items-center gap-2">
+          <button id="voice-mute" class="btn btn-warning btn-xs hidden">Unmute</button>
+          <span id="voice-status" class="text-xs opacity-60"></span>
+          <div id="voice-audio" class="hidden"></div>
+        </div>
       </div>
 
       <%!-- Active crimes --%>
