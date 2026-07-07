@@ -60,10 +60,10 @@ defmodule BurnerWeb.OnboardingLive do
           <h1 class="text-3xl font-bold tracking-widest text-primary">BURNER</h1>
           <p class="opacity-70">
             You found a phone taped under a bench in Bryant Park.
-            It has one app. It already knows your name is wrong.
+            It has one app — and it already knows what you can do.
           </p>
           <p class="font-mono text-sm text-success">
-            &gt; We know what you can do. Pick a name we can put on the wire.
+            &gt; Powers like yours don't stay secret for long. Pick a name we can put on the wire.
           </p>
         </div>
 
