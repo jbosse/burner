@@ -1,6 +1,7 @@
 # One-off: give pre-recovery-feature characters a recovery phrase, delivered
 # the same way new characters get theirs — a text from the HANDLER.
 # Run with: mix run priv/repo/backfill_recovery.exs (idempotent)
+# (in production, see "Deployment" in AGENTS.md)
 
 import Ecto.Query
 alias Burner.{Repo, Messaging}

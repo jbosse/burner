@@ -88,12 +88,21 @@ players** — this is what makes future AI-driven NPCs a drop-in.
   (the in-fiction messaging, agency lore, and aftermath cards were his calls
   or driven by his feedback). Propose options with a recommendation.
 
-## Deployment (Dokku, herokuish buildpack)
+## Deployment (Dokku, Dockerfile release build)
+
+- Dokku builds the root `Dockerfile` (multi-stage `mix release`, runs on
+  linux/arm64). There is deliberately no Procfile: Dokku would run it
+  instead of the Dockerfile CMD (`/app/bin/server`), and Mix does not exist
+  in the release image.
 
 - `git push dokku main` — the deploy branch is **main** (a push to `master`
   is accepted but does not deploy). Remote:
   `dokku@server.polecat-shark.ts.net:burner`. Live at https://burner.jobo.dev.
-- `app.json` predeploy runs `ecto.migrate` + seeds (guarded, safe to re-run).
+- `app.json` predeploy runs `/app/bin/migrate && /app/bin/seed`
+  (`Burner.Release`; seeds are guarded, safe to re-run).
+- No `mix run` in production. One-off scripts in `priv/repo/` run inside the
+  live container, e.g. `dokku enter burner web /app/bin/burner rpc
+  'Code.eval_file(Application.app_dir(:burner, "priv/repo/print_recovery_messages.exs"))'`.
 - DATABASE_URL must come from `dokku postgres:link burnerdb burner` — the
   *link* creates the Docker network alias; setting DATABASE_URL by hand
   causes nxdomain errors at runtime.
