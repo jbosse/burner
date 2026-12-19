@@ -113,14 +113,34 @@ else
       description: "You go where you want. Rooftops, ledges, the tops of things with no stairs."
     },
     [
-      %{slug: "take-flight", name: "Take Flight", category: "traversal", verb: "flies to",
-        effects: %{"travel" => "anywhere"}},
-      %{slug: "dive-strike", name: "Dive Strike", category: "combat", verb: "dive-bombs",
-        effects: %{"damage" => 6}},
-      %{slug: "gust", name: "Gust", category: "combat", verb: "buffets",
-        effects: %{"damage" => 3, "stun" => 0.3}},
-      %{slug: "birds-eye", name: "Bird's Eye", category: "utility", verb: "scouts",
-        effects: %{"scout" => true}}
+      %{
+        slug: "take-flight",
+        name: "Take Flight",
+        category: "traversal",
+        verb: "flies to",
+        effects: %{"travel" => "anywhere"}
+      },
+      %{
+        slug: "dive-strike",
+        name: "Dive Strike",
+        category: "combat",
+        verb: "dive-bombs",
+        effects: %{"damage" => 6}
+      },
+      %{
+        slug: "gust",
+        name: "Gust",
+        category: "combat",
+        verb: "buffets",
+        effects: %{"damage" => 3, "stun" => 0.3}
+      },
+      %{
+        slug: "birds-eye",
+        name: "Bird's Eye",
+        category: "utility",
+        verb: "scouts",
+        effects: %{"scout" => true}
+      }
     ]
   )
 
@@ -132,14 +152,34 @@ else
       description: "Crosstown in a blink. You act first, always, and twice while they think."
     },
     [
-      %{slug: "blur", name: "Blur", category: "traversal", verb: "blurs to",
-        effects: %{"travel" => "street"}},
-      %{slug: "flurry", name: "Flurry", category: "combat", verb: "pummels",
-        effects: %{"damage" => 5}},
-      %{slug: "whirlwind", name: "Whirlwind", category: "combat", verb: "spins around",
-        effects: %{"damage" => 2, "stun" => 0.4}},
-      %{slug: "snatch", name: "Snatch", category: "utility", verb: "grabs",
-        effects: %{"rescue" => true}}
+      %{
+        slug: "blur",
+        name: "Blur",
+        category: "traversal",
+        verb: "blurs to",
+        effects: %{"travel" => "street"}
+      },
+      %{
+        slug: "flurry",
+        name: "Flurry",
+        category: "combat",
+        verb: "pummels",
+        effects: %{"damage" => 5}
+      },
+      %{
+        slug: "whirlwind",
+        name: "Whirlwind",
+        category: "combat",
+        verb: "spins around",
+        effects: %{"damage" => 2, "stun" => 0.4}
+      },
+      %{
+        slug: "snatch",
+        name: "Snatch",
+        category: "utility",
+        verb: "grabs",
+        effects: %{"rescue" => true}
+      }
     ]
   )
 
@@ -151,14 +191,34 @@ else
       description: "Cars are shields. Doors are suggestions. You hit like the M train."
     },
     [
-      %{slug: "haymaker", name: "Haymaker", category: "combat", verb: "flattens",
-        effects: %{"damage" => 9}},
-      %{slug: "ground-slam", name: "Ground Slam", category: "combat", verb: "slams the ground under",
-        effects: %{"damage" => 4, "stun" => 0.5}},
-      %{slug: "brace", name: "Brace", category: "combat", verb: "braces",
-        effects: %{"heal" => 4}},
-      %{slug: "force-open", name: "Force Open", category: "utility", verb: "forces open",
-        effects: %{"break" => 3}}
+      %{
+        slug: "haymaker",
+        name: "Haymaker",
+        category: "combat",
+        verb: "flattens",
+        effects: %{"damage" => 9}
+      },
+      %{
+        slug: "ground-slam",
+        name: "Ground Slam",
+        category: "combat",
+        verb: "slams the ground under",
+        effects: %{"damage" => 4, "stun" => 0.5}
+      },
+      %{
+        slug: "brace",
+        name: "Brace",
+        category: "combat",
+        verb: "braces",
+        effects: %{"heal" => 4}
+      },
+      %{
+        slug: "force-open",
+        name: "Force Open",
+        category: "utility",
+        verb: "forces open",
+        effects: %{"break" => 3}
+      }
     ]
   )
 
@@ -170,14 +230,34 @@ else
       description: "You hear intent before action. Minds open to you like unlocked phones."
     },
     [
-      %{slug: "mind-spike", name: "Mind Spike", category: "combat", verb: "lances the mind of",
-        effects: %{"damage" => 5}},
-      %{slug: "daze", name: "Daze", category: "combat", verb: "clouds",
-        effects: %{"damage" => 1, "stun" => 0.6}},
-      %{slug: "calm", name: "Calming Focus", category: "combat", verb: "steadies",
-        effects: %{"heal" => 5}},
-      %{slug: "read-intent", name: "Read Intent", category: "utility", verb: "reads",
-        effects: %{"detect" => "psychic"}}
+      %{
+        slug: "mind-spike",
+        name: "Mind Spike",
+        category: "combat",
+        verb: "lances the mind of",
+        effects: %{"damage" => 5}
+      },
+      %{
+        slug: "daze",
+        name: "Daze",
+        category: "combat",
+        verb: "clouds",
+        effects: %{"damage" => 1, "stun" => 0.6}
+      },
+      %{
+        slug: "calm",
+        name: "Calming Focus",
+        category: "combat",
+        verb: "steadies",
+        effects: %{"heal" => 5}
+      },
+      %{
+        slug: "read-intent",
+        name: "Read Intent",
+        category: "utility",
+        verb: "reads",
+        effects: %{"detect" => "psychic"}
+      }
     ]
   )
 
@@ -186,17 +266,38 @@ else
       slug: "stealth",
       name: "Stealth",
       tagline: "You were never here.",
-      description: "Cameras miss you. Crowds part and forget. You are the rumor they can't confirm."
+      description:
+        "Cameras miss you. Crowds part and forget. You are the rumor they can't confirm."
     },
     [
-      %{slug: "ambush", name: "Ambush", category: "combat", verb: "strikes from nowhere at",
-        effects: %{"damage" => 8}},
-      %{slug: "smoke-out", name: "Smoke Out", category: "combat", verb: "disorients",
-        effects: %{"damage" => 2, "stun" => 0.4}},
-      %{slug: "vanish", name: "Vanish", category: "traversal", verb: "slips away to",
-        effects: %{"travel" => "adjacent"}},
-      %{slug: "eavesdrop", name: "Eavesdrop", category: "utility", verb: "listens in on",
-        effects: %{"detect" => "mundane"}}
+      %{
+        slug: "ambush",
+        name: "Ambush",
+        category: "combat",
+        verb: "strikes from nowhere at",
+        effects: %{"damage" => 8}
+      },
+      %{
+        slug: "smoke-out",
+        name: "Smoke Out",
+        category: "combat",
+        verb: "disorients",
+        effects: %{"damage" => 2, "stun" => 0.4}
+      },
+      %{
+        slug: "vanish",
+        name: "Vanish",
+        category: "traversal",
+        verb: "slips away to",
+        effects: %{"travel" => "adjacent"}
+      },
+      %{
+        slug: "eavesdrop",
+        name: "Eavesdrop",
+        category: "utility",
+        verb: "listens in on",
+        effects: %{"detect" => "mundane"}
+      }
     ]
   )
 

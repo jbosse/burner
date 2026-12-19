@@ -16,7 +16,8 @@ defmodule Burner.Application do
       {Task.Supervisor, name: Burner.TaskSupervisor},
       {Registry, keys: :unique, name: Burner.Engine.Registry},
       {DynamicSupervisor, strategy: :one_for_one, name: Burner.Engine.EncounterSupervisor},
-      {Burner.Engine.CrimeSpawner, disabled: Application.get_env(:burner, :disable_spawner, false)},
+      {Burner.Engine.CrimeSpawner,
+       disabled: Application.get_env(:burner, :disable_spawner, false)},
       BurnerWeb.Endpoint
     ]
 

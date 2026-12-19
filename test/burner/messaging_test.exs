@@ -8,16 +8,17 @@ defmodule Burner.MessagingTest do
     world = world_fixture()
     power = power_fixture()
 
-    {:ok,
-     alice: character_fixture(world.west, power),
-     bob: character_fixture(world.east, power)}
+    {:ok, alice: character_fixture(world.west, power), bob: character_fixture(world.east, power)}
   end
 
   test "list_threads always includes the scanner first", %{alice: alice} do
     assert [%{kind: "scanner"} | _] = Messaging.list_threads(alice.id)
   end
 
-  test "posting to a thread notifies other participants, not the sender", %{alice: alice, bob: bob} do
+  test "posting to a thread notifies other participants, not the sender", %{
+    alice: alice,
+    bob: bob
+  } do
     thread = Messaging.create_thread("Bank job?", [alice.id, bob.id])
 
     Phoenix.PubSub.subscribe(Burner.PubSub, Characters.character_topic(alice.id))

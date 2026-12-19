@@ -21,7 +21,8 @@ defmodule BurnerWeb.CityLiveTest do
       end)
     end)
 
-    {:ok, conn: log_in_character(conn, character), world: world, power: power, character: character}
+    {:ok,
+     conn: log_in_character(conn, character), world: world, power: power, character: character}
   end
 
   test "requires a character", %{world: _world} do
@@ -114,7 +115,12 @@ defmodule BurnerWeb.CityLiveTest do
     assert html =~ "Intervene"
   end
 
-  test "message notifications surface as a flash", %{conn: conn, world: world, power: power, character: character} do
+  test "message notifications surface as a flash", %{
+    conn: conn,
+    world: world,
+    power: power,
+    character: character
+  } do
     other = character_fixture(world.west, power)
     {:ok, lv, _html} = live(conn, ~p"/city")
 

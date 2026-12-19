@@ -68,7 +68,8 @@ defmodule BurnerWeb.CityLive do
           |> Enum.reject(&(&1.id == socket.assigns.room.id))
       end
 
-    {:noreply, assign(socket, :travel_options, %{mode: mode, rooms: Enum.sort_by(options, & &1.name)})}
+    {:noreply,
+     assign(socket, :travel_options, %{mode: mode, rooms: Enum.sort_by(options, & &1.name)})}
   end
 
   def handle_event("close_travel", _params, socket) do
@@ -82,7 +83,8 @@ defmodule BurnerWeb.CityLive do
         _ -> "takes the train to"
       end
 
-    {:ok, character} = Characters.relocate(socket.assigns.character, String.to_integer(room_id), verb)
+    {:ok, character} =
+      Characters.relocate(socket.assigns.character, String.to_integer(room_id), verb)
 
     {:noreply,
      socket
@@ -110,10 +112,17 @@ defmodule BurnerWeb.CityLive do
     crime_id = socket.assigns.encounter.crime.id
 
     case Encounter.use_ability(crime_id, socket.assigns.character.id, slug) do
-      {:ok, :victory} -> {:noreply, socket}
-      {:ok, summary} -> {:noreply, assign(socket, :encounter, summary)}
-      {:error, :already_acted} -> {:noreply, put_flash(socket, :error, "Wait for the next opening.")}
-      {:error, _} -> {:noreply, assign(socket, :encounter, nil)}
+      {:ok, :victory} ->
+        {:noreply, socket}
+
+      {:ok, summary} ->
+        {:noreply, assign(socket, :encounter, summary)}
+
+      {:error, :already_acted} ->
+        {:noreply, put_flash(socket, :error, "Wait for the next opening.")}
+
+      {:error, _} ->
+        {:noreply, assign(socket, :encounter, nil)}
     end
   end
 
@@ -203,7 +212,8 @@ defmodule BurnerWeb.CityLive do
       title: "#{crime.villain_name} is down.",
       detail:
         if(leveled?,
-          do: "#{crime.name} resolved. +#{crime.xp_reward} XP — LEVEL UP! You're level #{character.level}.",
+          do:
+            "#{crime.name} resolved. +#{crime.xp_reward} XP — LEVEL UP! You're level #{character.level}.",
           else: "#{crime.name} resolved. +#{crime.xp_reward} XP."
         )
     }
@@ -231,7 +241,10 @@ defmodule BurnerWeb.CityLive do
     {:noreply,
      socket
      |> assign(:unread, true)
-     |> put_flash(:info, "📱 #{message.sender_name} (#{thread.subject}): #{String.slice(message.body, 0, 60)}")}
+     |> put_flash(
+       :info,
+       "📱 #{message.sender_name} (#{thread.subject}): #{String.slice(message.body, 0, 60)}"
+     )}
   end
 
   def handle_info({:new_thread, _thread}, socket), do: {:noreply, assign(socket, :unread, true)}
@@ -375,7 +388,12 @@ defmodule BurnerWeb.CityLive do
       </div>
 
       <%!-- Proximity voice: hear everyone in this room --%>
-      <div id="voice-chat" phx-hook="VoiceChat" data-my-id={@character.id} class="flex items-center gap-2 flex-wrap">
+      <div
+        id="voice-chat"
+        phx-hook="VoiceChat"
+        data-my-id={@character.id}
+        class="flex items-center gap-2 flex-wrap"
+      >
         <button :if={!@voice_on} class="btn btn-outline btn-xs" phx-click="voice_join">
           🎙 Join voice
         </button>
@@ -409,7 +427,11 @@ defmodule BurnerWeb.CityLive do
           <span class="font-bold">{@encounter.crime.villain_name}</span>
           <span :if={@encounter.villain_stunned} class="badge badge-warning badge-sm">stunned</span>
         </div>
-        <progress class="progress progress-warning" value={@encounter.villain_hp} max={@encounter.villain_max_hp} />
+        <progress
+          class="progress progress-warning"
+          value={@encounter.villain_hp}
+          max={@encounter.villain_max_hp}
+        />
 
         <div class="text-xs space-y-0.5 max-h-28 overflow-y-auto font-mono">
           <div :for={line <- Enum.reverse(@encounter.log)}>{line}</div>

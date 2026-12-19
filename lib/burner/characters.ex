@@ -101,9 +101,7 @@ defmodule Burner.Characters do
   end
 
   def characters_in_room(room_id) do
-    Repo.all(
-      from c in Character, where: c.room_id == ^room_id, preload: [power: :abilities]
-    )
+    Repo.all(from c in Character, where: c.room_id == ^room_id, preload: [power: :abilities])
   end
 
   @doc "Moves a character through an exit direction. Returns {:ok, character} with new room."

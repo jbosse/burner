@@ -66,12 +66,27 @@ defmodule Burner.Fixtures do
         description: "Very strong."
       },
       [
-        %{slug: "smash", name: "Smash", category: "combat", verb: "smashes",
-          effects: %{"damage" => 10}},
-        %{slug: "stun-slam", name: "Stun Slam", category: "combat", verb: "slams",
-          effects: %{"damage" => 1, "stun" => 1.0}},
-        %{slug: "leap", name: "Leap", category: "traversal", verb: "leaps to",
-          effects: %{"travel" => "street"}}
+        %{
+          slug: "smash",
+          name: "Smash",
+          category: "combat",
+          verb: "smashes",
+          effects: %{"damage" => 10}
+        },
+        %{
+          slug: "stun-slam",
+          name: "Stun Slam",
+          category: "combat",
+          verb: "slams",
+          effects: %{"damage" => 1, "stun" => 1.0}
+        },
+        %{
+          slug: "leap",
+          name: "Leap",
+          category: "traversal",
+          verb: "leaps to",
+          effects: %{"travel" => "street"}
+        }
       ]
     )
   end

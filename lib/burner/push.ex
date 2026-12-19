@@ -19,7 +19,10 @@ defmodule Burner.Push do
   end
 
   @doc "Upserts a browser push subscription for a character."
-  def subscribe(character_id, %{"endpoint" => endpoint, "keys" => %{"p256dh" => p256dh, "auth" => auth}}) do
+  def subscribe(character_id, %{
+        "endpoint" => endpoint,
+        "keys" => %{"p256dh" => p256dh, "auth" => auth}
+      }) do
     %Subscription{}
     |> Subscription.changeset(%{
       character_id: character_id,

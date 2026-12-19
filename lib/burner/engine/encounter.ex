@@ -197,7 +197,10 @@ defmodule Burner.Engine.Encounter do
         state = update_fighter_hp(state, id, -damage)
 
         state =
-          add_log(state, "#{state.crime.villain_name} hits #{fighter.character.codename} for #{damage}!")
+          add_log(
+            state,
+            "#{state.crime.villain_name} hits #{fighter.character.codename} for #{damage}!"
+          )
 
         knock_out_if_down(state, id)
     end

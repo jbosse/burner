@@ -40,7 +40,10 @@ defmodule BurnerWeb.Layouts do
   def app(assigns) do
     ~H"""
     <div class="mx-auto max-w-md min-h-screen flex flex-col bg-base-100">
-      <header :if={@character} class="px-4 py-3 flex items-center justify-between border-b border-base-300">
+      <header
+        :if={@character}
+        class="px-4 py-3 flex items-center justify-between border-b border-base-300"
+      >
         <div>
           <div class="font-bold tracking-widest text-primary">BURNER</div>
           <div class="text-xs opacity-60">{@character.codename} · {@character.power.name}</div>
@@ -48,7 +51,11 @@ defmodule BurnerWeb.Layouts do
         <div class="text-right text-xs">
           <div>LVL {@character.level} · {@character.xp} XP</div>
           <div class="flex items-center gap-1 justify-end">
-            <progress class="progress progress-error w-16" value={@character.hp} max={@character.max_hp} />
+            <progress
+              class="progress progress-error w-16"
+              value={@character.hp}
+              max={@character.max_hp}
+            />
             <span class="opacity-60">{@character.hp}/{@character.max_hp}</span>
           </div>
         </div>

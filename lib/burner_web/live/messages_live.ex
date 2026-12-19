@@ -61,9 +61,7 @@ defmodule BurnerWeb.MessagesLive do
       |> Enum.reject(&(&1 == me.handle))
 
     others =
-      Burner.Repo.all(
-        from c in Burner.Characters.Character, where: c.handle in ^handles
-      )
+      Burner.Repo.all(from c in Burner.Characters.Character, where: c.handle in ^handles)
 
     cond do
       subject == "" ->
@@ -108,7 +106,10 @@ defmodule BurnerWeb.MessagesLive do
         <button class="btn btn-primary btn-sm" phx-click="new_thread">+ New</button>
       </div>
 
-      <div :if={!@push_enabled && !@push_unsupported} class="card card-border border-info/50 bg-info/5 p-3 space-y-2">
+      <div
+        :if={!@push_enabled && !@push_unsupported}
+        class="card card-border border-info/50 bg-info/5 p-3 space-y-2"
+      >
         <div class="text-sm">
           <span class="font-semibold">This phone can buzz for real.</span>
           Get notified when your crew texts you, even with the app closed.
@@ -127,7 +128,11 @@ defmodule BurnerWeb.MessagesLive do
       </div>
 
       <form :if={@new_thread} phx-submit="create_thread" class="card card-border p-3 space-y-2">
-        <input name="subject" class="input input-sm w-full" placeholder="Subject (e.g. Bank job Friday?)" />
+        <input
+          name="subject"
+          class="input input-sm w-full"
+          placeholder="Subject (e.g. Bank job Friday?)"
+        />
         <input
           name="handles"
           list="hero-handles"
@@ -141,7 +146,10 @@ defmodule BurnerWeb.MessagesLive do
         </datalist>
         <div class="text-xs opacity-60 flex flex-wrap gap-1">
           <span>Out there:</span>
-          <span :for={{handle, codename} <- other_heroes(@character)} class="badge badge-ghost badge-sm">
+          <span
+            :for={{handle, codename} <- other_heroes(@character)}
+            class="badge badge-ghost badge-sm"
+          >
             {codename} ({handle})
           </span>
         </div>

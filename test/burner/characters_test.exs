@@ -36,7 +36,10 @@ defmodule Burner.CharactersTest do
   end
 
   describe "move/2" do
-    test "moves through an exit and broadcasts to both rooms", %{world: world, character: character} do
+    test "moves through an exit and broadcasts to both rooms", %{
+      world: world,
+      character: character
+    } do
       Phoenix.PubSub.subscribe(Burner.PubSub, Characters.room_topic(world.west.id))
       Phoenix.PubSub.subscribe(Burner.PubSub, Characters.room_topic(world.east.id))
 

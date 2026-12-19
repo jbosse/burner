@@ -98,7 +98,11 @@ defmodule BurnerWeb.OnboardingLive do
 
         <.form for={@form} phx-change="validate" phx-submit="create" class="space-y-4">
           <.input field={@form[:handle]} label="Handle (login)" placeholder="lowercase_underscores" />
-          <.input field={@form[:codename]} label="Codename (what the city calls you)" placeholder="The Midtown Ghost" />
+          <.input
+            field={@form[:codename]}
+            label="Codename (what the city calls you)"
+            placeholder="The Midtown Ghost"
+          />
 
           <div class="space-y-2">
             <div class="text-sm font-semibold">Your power</div>
@@ -115,7 +119,10 @@ defmodule BurnerWeb.OnboardingLive do
               >
                 <div class="font-bold">{power.name}</div>
                 <div class="text-sm opacity-70 italic">{power.tagline}</div>
-                <div :if={@selected_power && @selected_power.id == power.id} class="mt-2 text-xs space-y-1">
+                <div
+                  :if={@selected_power && @selected_power.id == power.id}
+                  class="mt-2 text-xs space-y-1"
+                >
                   <div>{power.description}</div>
                   <div class="flex flex-wrap gap-1">
                     <span :for={ability <- power.abilities} class="badge badge-outline badge-sm">
@@ -133,8 +140,17 @@ defmodule BurnerWeb.OnboardingLive do
         <div class="divider text-xs opacity-50">already burned in?</div>
 
         <form phx-submit="recover" class="space-y-2">
-          <input name="handle" class="input input-sm w-full" placeholder="Your handle" autocomplete="username" />
-          <input name="code" class="input input-sm w-full" placeholder="Recovery phrase (word-word-word)" />
+          <input
+            name="handle"
+            class="input input-sm w-full"
+            placeholder="Your handle"
+            autocomplete="username"
+          />
+          <input
+            name="code"
+            class="input input-sm w-full"
+            placeholder="Recovery phrase (word-word-word)"
+          />
           <button class="btn btn-outline btn-sm w-full" type="submit">Reconnect</button>
         </form>
       </div>

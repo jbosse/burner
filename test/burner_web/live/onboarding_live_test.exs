@@ -20,7 +20,9 @@ defmodule BurnerWeb.OnboardingLiveTest do
     {:ok, lv, _html} = live(conn, ~p"/")
 
     lv
-    |> form("form[phx-submit='create']", character: %{handle: "newhero", codename: "The New Hero"})
+    |> form("form[phx-submit='create']",
+      character: %{handle: "newhero", codename: "The New Hero"}
+    )
     |> render_submit()
 
     assert render(lv) =~ "Choose your power first."
@@ -32,7 +34,9 @@ defmodule BurnerWeb.OnboardingLiveTest do
     lv |> element("button[phx-value-slug='#{power.slug}']") |> render_click()
 
     lv
-    |> form("form[phx-submit='create']", character: %{handle: "newhero", codename: "The New Hero"})
+    |> form("form[phx-submit='create']",
+      character: %{handle: "newhero", codename: "The New Hero"}
+    )
     |> render_submit()
 
     {path, _flash} = assert_redirect(lv)
@@ -64,7 +68,9 @@ defmodule BurnerWeb.OnboardingLiveTest do
     lv |> element("button[phx-value-slug='#{power.slug}']") |> render_click()
 
     lv
-    |> form("form[phx-submit='create']", character: %{handle: "welcomed", codename: "The Welcomed"})
+    |> form("form[phx-submit='create']",
+      character: %{handle: "welcomed", codename: "The Welcomed"}
+    )
     |> render_submit()
 
     character = Burner.Repo.get_by!(Burner.Characters.Character, handle: "welcomed")
@@ -76,7 +82,11 @@ defmodule BurnerWeb.OnboardingLiveTest do
     assert welcome.sender_name == "HANDLER"
   end
 
-  test "recovers a character from the onboarding screen", %{conn: conn, world: world, power: power} do
+  test "recovers a character from the onboarding screen", %{
+    conn: conn,
+    world: world,
+    power: power
+  } do
     {:ok, _c, code} =
       Burner.Characters.create_character(%{
         handle: "lostphone",

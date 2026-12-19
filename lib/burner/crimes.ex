@@ -28,7 +28,8 @@ defmodule Burner.Crimes do
     },
     %{
       name: "Armored car heist",
-      description: "An armored car is on its side. Someone in powered armor is tearing the doors off.",
+      description:
+        "An armored car is on its side. Someone in powered armor is tearing the doors off.",
       villain_name: "Wrecker",
       villain_hp: 45,
       villain_attack: 7,

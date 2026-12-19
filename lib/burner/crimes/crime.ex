@@ -32,7 +32,14 @@ defmodule Burner.Crimes.Crime do
       :status,
       :room_id
     ])
-    |> validate_required([:name, :description, :villain_name, :villain_hp, :villain_max_hp, :room_id])
+    |> validate_required([
+      :name,
+      :description,
+      :villain_name,
+      :villain_hp,
+      :villain_max_hp,
+      :room_id
+    ])
     |> validate_inclusion(:status, @statuses)
   end
 end
